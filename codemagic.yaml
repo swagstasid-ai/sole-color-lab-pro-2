@@ -1,0 +1,33 @@
+
+workflows:
+  android-apk:
+    name: Sole Color Lab Android APK
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      node: 22
+      java: 21
+
+    scripts:
+      - name: Extract app source
+        script: |
+          mkdir -p project
+          unzip -q "sole-color-lab-source (1).zip" -d project
+          test -f project/package.json
+          test -f project/android/gradlew
+
+      - name: Install dependencies and sync Android
+        script: |
+          cd project
+          npm ci
+          npm run android
+
+      - name: Build APK
+        script: |
+          cd project/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+    artifacts:
+      - project/android/app/build/outputs/apk/debug/app-debug.apk
