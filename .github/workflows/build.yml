@@ -1,0 +1,53 @@
+
+name: Build Sole Color Lab APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'build.yml'
+      - 'sole-color-lab-source (1).zip'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Extract source ZIP
+        run: |
+          mkdir project
+          unzip -q "sole-color-lab-source (1).zip" -d project
+          test -f project/package.json
+          test -f project/android/gradlew
+
+      - name: Install and sync
+        working-directory: project
+        run: |
+          npm ci
+          npm run android
+
+      - name: Build APK
+        working-directory: project/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sole-color-lab-apk
+          path: project/android/app/build/outputs/apk/debug/app-debug.apk
